@@ -125,60 +125,92 @@ const EVOLUCAO_PADRAO =
         };
 
         Array.from(origem.children).forEach((bloco) => {
-          conteudo.appendChild(bloco.cloneNode(true));
+          const copia = bloco.cloneNode(true);
+          conteudo.appendChild(copia);
 
-          if (conteudo.scrollHeight > conteudo.clientHeight) {
-            conteudo.removeChild(conteudo.lastElementChild);
+          if (conteudo.scrollHeight <= conteudo.clientHeight) return;
+          conteudo.removeChild(copia);
+
+          const paginaInicial = docContent.querySelector(".pdf-page");
+          const possuiEvolucaoNaPagina = conteudo.querySelector(".evolution-block");
+          // Split the first evolution into remaining space to avoid a header-only page.
+          if (pagina !== paginaInicial || possuiEvolucaoNaPagina) {
+            const paginaAnterior = pagina;
+            const conteudoAnterior = conteudo;
+            criarPagina();
+            const copiaNova = bloco.cloneNode(true);
+            conteudo.appendChild(copiaNova);
+
+            if (conteudo.scrollHeight <= conteudo.clientHeight) return;
+            conteudo.removeChild(copiaNova);
+            pagina.remove();
+            pagina = paginaAnterior;
+            conteudo = conteudoAnterior;
+          }
+
+          const texto = bloco.querySelector(".evolution-text");
+          if (!texto) {
             criarPagina();
             conteudo.appendChild(bloco.cloneNode(true));
+            return;
+          }
 
-            if (conteudo.scrollHeight > conteudo.clientHeight) {
-              conteudo.removeChild(conteudo.lastElementChild);
+          const palavras = texto.textContent.trim().split(/\s+/).filter(Boolean);
+          if (palavras.length === 0) {
+            criarPagina();
+            conteudo.appendChild(bloco.cloneNode(true));
+            return;
+          }
 
-              const texto = bloco.querySelector(".evolution-text");
-              if (!texto) return;
+          let inicio = 0;
+          // Avoid a final page with only a few words.
+          const minimoPalavrasNaContinuacao = 80;
 
-              const palavras = texto.textContent.trim().split(/\s+/);
-              let inicio = 0;
+          while (inicio < palavras.length) {
+            let baixo = 1;
+            let alto = palavras.length - inicio;
+            let melhor = 0;
 
-              while (inicio < palavras.length) {
-                let baixo = 1;
-                let alto = palavras.length - inicio;
-                let melhor = 0;
+            while (baixo <= alto) {
+              const meio = Math.floor((baixo + alto) / 2);
+              const blocoTeste = bloco.cloneNode(true);
+              blocoTeste.querySelector(".evolution-text").textContent =
+                palavras.slice(inicio, inicio + meio).join(" ");
 
-                while (baixo <= alto) {
-                  const meio = Math.floor((baixo + alto) / 2);
-                  const blocoTeste = bloco.cloneNode(true);
-                  blocoTeste.querySelector(".evolution-text").textContent =
-                    palavras.slice(inicio, inicio + meio).join(" ");
+              conteudo.appendChild(blocoTeste);
+              const cabeNaPagina = conteudo.scrollHeight <= conteudo.clientHeight;
+              conteudo.removeChild(blocoTeste);
 
-                  conteudo.appendChild(blocoTeste);
-                  const cabeNaPagina = conteudo.scrollHeight <= conteudo.clientHeight;
-                  conteudo.removeChild(blocoTeste);
-
-                  if (cabeNaPagina) {
-                    melhor = meio;
-                    baixo = meio + 1;
-                  } else {
-                    alto = meio - 1;
-                  }
-                }
-
-                if (melhor === 0) {
-                  criarPagina();
-                  continue;
-                }
-
-                const blocoFinal = bloco.cloneNode(true);
-                blocoFinal.querySelector(".evolution-text").textContent =
-                  palavras.slice(inicio, inicio + melhor).join(" ");
-                conteudo.appendChild(blocoFinal);
-                inicio += melhor;
-
-                if (inicio < palavras.length) {
-                  criarPagina();
-                }
+              if (cabeNaPagina) {
+                melhor = meio;
+                baixo = meio + 1;
+              } else {
+                alto = meio - 1;
               }
+            }
+
+            const palavrasRestantes = palavras.length - inicio - melhor;
+            if (palavrasRestantes > 0 && palavrasRestantes < minimoPalavrasNaContinuacao) {
+              const transferir = minimoPalavrasNaContinuacao - palavrasRestantes;
+              if (melhor > transferir) melhor -= transferir;
+            }
+
+            if (melhor === 0) {
+              if (conteudo.children.length === 0) {
+                throw new Error("Não foi possível ajustar a evolução à área útil da página.");
+              }
+              criarPagina();
+              continue;
+            }
+
+            const blocoFinal = bloco.cloneNode(true);
+            blocoFinal.querySelector(".evolution-text").textContent =
+              palavras.slice(inicio, inicio + melhor).join(" ");
+            conteudo.appendChild(blocoFinal);
+            inicio += melhor;
+
+            if (inicio < palavras.length) {
+              criarPagina();
             }
           }
         });
