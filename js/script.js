@@ -86,7 +86,7 @@ const EVOLUCAO_PADRAO =
           blocos += `
             <div class="evolution-block">
               <div class="session-box">
-                <p>${dataFormatada}</p>
+                <p><strong>${dataFormatada}</strong></p>
               </div>
               <p class="evolution-text">${evolucao}</p>
             </div>
@@ -99,9 +99,9 @@ const EVOLUCAO_PADRAO =
         docContent.innerHTML = `
           <div class="pdf-page">
             <div class="page-content">
-              <div class="doc-title">Evoluções</div>
+              <div class="doc-title">EVOLUÇÃO TERAPÊUTICA PARA CONVÊNIO</div>
               <div class="doc-patient-info">
-                <p><strong>Paciente:</strong> ${paciente}</p>
+                <p><strong>Paciente: ${paciente}</strong></p>
               </div>
             </div>
           </div>
