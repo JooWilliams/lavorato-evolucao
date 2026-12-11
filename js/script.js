@@ -3,12 +3,6 @@ const EVOLUCAO_PADRAO =
         "Foram trabalhados aspectos relacionados ao desenvolvimento emocional e comportamental. " +
         "Manteve adequado nível de engajamento durante a sessão. Evolução considerada satisfatória com progressos observados.";
 
-      const HORARIOS = [
-        "08:00 - 08:50","08:50 - 09:40","09:40 - 10:30","10:30 - 11:20","11:20 - 12:10",
-        "13:10 - 14:00","14:00 - 14:50","14:50 - 15:40","15:40 - 16:30","16:30 - 17:20",
-        "17:20 - 18:10","18:10 - 19:00","19:00 - 19:50", "19:50 - 20:40", "20:40 - 21:30",
-      ];
-
       let sessaoCount = 0;
 
       function adicionarSessao() {
@@ -25,12 +19,6 @@ const EVOLUCAO_PADRAO =
             <div class="field">
               <label>Data do atendimento</label>
               <input type="date" id="data-${id}" />
-            </div>
-            <div class="field">
-              <label>Horário</label>
-              <select id="horario-${id}">
-                ${HORARIOS.map(h => `<option value="${h}">${h}</option>`).join("")}
-              </select>
             </div>
           </div>
           <div class="row" style="margin-top:14px">
@@ -60,20 +48,14 @@ const EVOLUCAO_PADRAO =
       function formatarData(valor) {
         if (!valor) return "";
         const [ano, mes, dia] = valor.split("-");
-        const meses = [
-          "janeiro","fevereiro","março","abril","maio","junho",
-          "julho","agosto","setembro","outubro","novembro","dezembro"
-        ];
-        return `${parseInt(dia)} de ${meses[parseInt(mes) - 1]} de ${ano}`;
+        return `DIA ${dia}/${mes}/${ano}`;
       }
 
       function gerarPreview() {
-        const profissional = document.getElementById("nomeProfissional").value.trim().toUpperCase();
-        const registro = document.getElementById("registroProfissional").value.trim().toUpperCase();
         const paciente = document.getElementById("nomePaciente").value.trim().toUpperCase();
 
-        if (!profissional || !paciente) {
-          alert("Preencha o nome do profissional e do paciente.");
+        if (!paciente) {
+          alert("Preencha o nome do paciente.");
           return;
         }
 
@@ -92,7 +74,6 @@ const EVOLUCAO_PADRAO =
           const id = idMatch[1];
 
           const dataVal = document.getElementById(`data-${id}`)?.value;
-          const horario = document.getElementById(`horario-${id}`)?.value || "";
           const evolucao = document.getElementById(`evolucao-${id}`)?.value.trim() || "";
 
           if (!dataVal) {
@@ -102,16 +83,11 @@ const EVOLUCAO_PADRAO =
           }
 
           const dataFormatada = formatarData(dataVal);
-          const profissionalLinha = registro ? `${profissional} - ${registro}` : profissional;
           blocos += `
             <div class="evolution-block">
               <div class="session-box">
-                <p>${dataFormatada} ${horario}</p>
-                <p>Procedimento: SESSÃO INDIVIDUAL AMBULATORIAL DE PSICOTERAPIA Por:</p>
-                <p>${profissionalLinha}</p>
+                <p>${dataFormatada}</p>
               </div>
-              <h2 class="section-title">Evolução de Psicoterapia</h2>
-              <h3 class="subsection-title">Evolução do paciente</h3>
               <p class="evolution-text">${evolucao}</p>
             </div>
           `;
@@ -119,22 +95,94 @@ const EVOLUCAO_PADRAO =
 
         if (!valido) return;
 
-        const html = `
-          <div class="doc-header">
-            <h1 class="doc-logo">LAVORATO</h1>
-            <p class="doc-subtitle">SAÚDE INTEGRADA</p>
+        const docContent = document.getElementById("doc-content");
+        docContent.innerHTML = `
+          <div class="pdf-page">
+            <div class="page-content">
+              <div class="doc-title">Evoluções</div>
+              <div class="doc-patient-info">
+                <p><strong>Paciente:</strong> ${paciente}</p>
+              </div>
+            </div>
           </div>
-          <div class="doc-title">Evoluções</div>
-          <div class="doc-patient-info">
-            <p><strong>Paciente:</strong> ${paciente}</p>
-            <p><strong>Convênio:</strong> FUSEX</p>
-          </div>
-          ${blocos}
         `;
-
-        document.getElementById("doc-content").innerHTML = html;
         document.getElementById("formulario").style.display = "none";
         document.getElementById("preview-container").style.display = "block";
+
+        const origem = document.createElement("div");
+        origem.innerHTML = blocos;
+
+        let pagina = docContent.querySelector(".pdf-page");
+        let conteudo = pagina.querySelector(".page-content");
+
+        const criarPagina = () => {
+          const novaPagina = document.createElement("div");
+          novaPagina.className = "pdf-page";
+          novaPagina.innerHTML = '<div class="page-content"></div>';
+          docContent.appendChild(novaPagina);
+          pagina = novaPagina;
+          conteudo = novaPagina.querySelector(".page-content");
+        };
+
+        Array.from(origem.children).forEach((bloco) => {
+          conteudo.appendChild(bloco.cloneNode(true));
+
+          if (conteudo.scrollHeight > conteudo.clientHeight) {
+            conteudo.removeChild(conteudo.lastElementChild);
+            criarPagina();
+            conteudo.appendChild(bloco.cloneNode(true));
+
+            if (conteudo.scrollHeight > conteudo.clientHeight) {
+              conteudo.removeChild(conteudo.lastElementChild);
+
+              const texto = bloco.querySelector(".evolution-text");
+              if (!texto) return;
+
+              const palavras = texto.textContent.trim().split(/\s+/);
+              let inicio = 0;
+
+              while (inicio < palavras.length) {
+                let baixo = 1;
+                let alto = palavras.length - inicio;
+                let melhor = 0;
+
+                while (baixo <= alto) {
+                  const meio = Math.floor((baixo + alto) / 2);
+                  const blocoTeste = bloco.cloneNode(true);
+                  blocoTeste.querySelector(".evolution-text").textContent =
+                    palavras.slice(inicio, inicio + meio).join(" ");
+
+                  conteudo.appendChild(blocoTeste);
+                  const cabeNaPagina = conteudo.scrollHeight <= conteudo.clientHeight;
+                  conteudo.removeChild(blocoTeste);
+
+                  if (cabeNaPagina) {
+                    melhor = meio;
+                    baixo = meio + 1;
+                  } else {
+                    alto = meio - 1;
+                  }
+                }
+
+                if (melhor === 0) {
+                  criarPagina();
+                  continue;
+                }
+
+                const blocoFinal = bloco.cloneNode(true);
+                blocoFinal.querySelector(".evolution-text").textContent =
+                  palavras.slice(inicio, inicio + melhor).join(" ");
+                conteudo.appendChild(blocoFinal);
+                inicio += melhor;
+
+                if (inicio < palavras.length) {
+                  criarPagina();
+                }
+              }
+            }
+          }
+        });
+
         window.scrollTo(0, 0);
       }
 
@@ -151,11 +199,11 @@ const EVOLUCAO_PADRAO =
         const nomeArquivo = `Evolucoes_${paciente.replace(/\s+/g, "_")}.pdf`;
 
         const opt = {
-          margin: [15, 15, 15, 15],
+          margin: 0,
           filename: nomeArquivo,
           image: { type: "jpeg", quality: 1 },
           html2canvas: { scale: 2, useCORS: true },
-          pagebreak: { mode: ["avoid-all", "css", "legacy"], avoid: ".evolution-block" },
+          pagebreak: { mode: ["css", "legacy"], avoid: ".evolution-block" },
           jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
         };
 

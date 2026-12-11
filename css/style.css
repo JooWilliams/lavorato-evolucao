@@ -171,7 +171,7 @@ textarea {
 /* ── Preview / PDF ── */
 #preview-container {
   display: none;
-  max-width: 780px;
+  max-width: 794px;
   margin: 0 auto;
 }
 
@@ -207,10 +207,37 @@ textarea {
 
 /* ── Layout do documento ── */
 #doc-content {
-  background: #fff;
-  padding: 40px;
-  border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+  background: transparent;
+  width: 210mm;
+  margin: 0 auto;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.pdf-page {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  overflow: hidden;
+  margin: 0 auto;
+  background: #fff url("../assets/papaeltimbrado-com-logo.png") top center / 210mm 297mm no-repeat;
+  page-break-after: always;
+  break-after: page;
+}
+
+.pdf-page:last-child {
+  page-break-after: auto;
+  break-after: auto;
+}
+
+.page-content {
+  position: absolute;
+  top: 48mm;
+  left: 22mm;
+  right: 22mm;
+  bottom: 32mm;
+  overflow: hidden;
 }
 
 .doc-header {
@@ -254,15 +281,13 @@ textarea {
   break-inside: avoid;
 }
 .session-box {
-  background: #f7f9fa;
-  border-left: 4px solid #5eb3c7;
-  padding: 12px 15px;
-  margin-bottom: 14px;
+  margin: 0 0 10px;
 }
 .session-box p {
-  margin: 3px 0;
-  font-size: 11px;
-  color: #555;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 400;
+  color: #222;
 }
 .section-title {
   font-size: 15px;
@@ -277,7 +302,8 @@ textarea {
   color: #222;
 }
 .evolution-text {
-  font-size: 12px;
+  font-size: 14px;
+  font-weight: 400;
   color: #444;
   line-height: 1.6;
   margin: 0;
@@ -303,5 +329,8 @@ textarea {
   #doc-content {
     box-shadow: none;
     border-radius: 0;
+  }
+  .pdf-page {
+    margin: 0;
   }
 }
