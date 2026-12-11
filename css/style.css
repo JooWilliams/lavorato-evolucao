@@ -215,13 +215,14 @@ textarea {
   box-shadow: none;
 }
 
+/* Avoid a rounded canvas row creating a blank trailing PDF page. */
 .pdf-page {
   position: relative;
   width: 210mm;
-  height: 297mm;
+  height: 296.8mm;
   overflow: hidden;
   margin: 0 auto;
-  background: #fff url("../assets/papaeltimbrado-com-logo.png") top center / 210mm 297mm no-repeat;
+  background: #fff var(--letterhead-background) top center / 210mm 296.8mm no-repeat;
   page-break-after: always;
   break-after: page;
 }
